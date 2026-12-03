@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header fu">
+  <div>
+    <h1 class="page-title">Categories</h1>
+    <p class="page-sub">Manage your income and expense categories</p>
+  </div>
+</div>
+
+<!-- Add Form -->
+<div class="form-section fu fu-1">
+  <div style="font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:1rem">
+    + Add Category
+  </div>
+  <form method="post" action="{{ url_for('add_category') }}">
+    <div class="form-grid" style="grid-template-columns:1fr 1fr auto;align-items:end;gap:1rem">
+      <div class="field">
+        <label>Category Name</label>
+        <input name="name" required placeholder="e.g., Groceries, Rent…">
+      </div>
+      <div class="field">
+        <label>Type</label>
+        <select name="kind">
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </div>
+      <button class="btn btn-green" type="submit" style="padding:10px 20px">Add</button>
+    </div>
+  </form>
+</div>
+
+<!-- Two Column Lists -->
+<div class="grid grid-2 fu fu-2">
+
+  <!-- Expense Categories -->
+  <div class="card">
+    <div class="card-body">
+      <div class="card-header-row">
+        <span class="card-title">Expense Categories</span>
+        <span class="pill pill-red">{{ exp|length }}</span>
+      </div>
+      {% if exp %}
+      <ul class="cat-list">
+        {% for c in exp %}
+        <li class="cat-item">
+          <span class="cat-name">
+            <span class="cat-dot" style="background:var(--red)"></span>
+            {{ c.name }}
+          </span>
+          <form method="post" action="{{ url_for('delete_category', cid=c.id) }}" onsubmit="return confirm('Delete this category?')">
+            <button class="btn btn-danger-ghost btn-sm" type="submit">Delete</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty" style="padding:2rem 1rem">
+        <div class="empty-icon">📁</div>
+        <div class="empty-title">No expense categories</div>
+        <p>Add one using the form above</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Income Categories -->
+  <div class="card">
+    <div class="card-body">
+      <div class="card-header-row">
+        <span class="card-title">Income Categories</span>
+        <span class="pill pill-green">{{ inc|length }}</span>
+      </div>
+      {% if inc %}
+      <ul class="cat-list">
+        {% for c in inc %}
+        <li class="cat-item">
+          <span class="cat-name">
+            <span class="cat-dot" style="background:var(--green)"></span>
+            {{ c.name }}
+          </span>
+          <form method="post" action="{{ url_for('delete_category', cid=c.id) }}" onsubmit="return confirm('Delete this category?')">
+            <button class="btn btn-danger-ghost btn-sm" type="submit">Delete</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty" style="padding:2rem 1rem">
+        <div class="empty-icon">📁</div>
+        <div class="empty-title">No income categories</div>
+        <p>Add one using the form above</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

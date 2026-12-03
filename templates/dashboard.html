@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header fu">
+  <div>
+    <h1 class="page-title">Good day, {{ current_user.full_name.split()[0] }} 👋</h1>
+    <p class="page-sub">Here's your financial snapshot</p>
+  </div>
+  <div class="btn-group">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('export_csv', type='all') }}">⬇ Export CSV</a>
+    <a class="btn btn-green" href="{{ url_for('transactions', type='expense') }}">+ Add Expense</a>
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="grid grid-4 mb-4">
+  <div class="stat-card income fu fu-1">
+    <div class="stat-icon">💵</div>
+    <div class="stat-label">Income — This Month</div>
+    <div class="stat-value income-val">{{ format_currency_ngn(mtot["income"]) }}</div>
+    <div class="stat-sub">Weekly: {{ format_currency_ngn(wtot["income"]) }}</div>
+  </div>
+  <div class="stat-card expense fu fu-2">
+    <div class="stat-icon">💸</div>
+    <div class="stat-label">Expenses — This Month</div>
+    <div class="stat-value expense-val">{{ format_currency_ngn(mtot["expense"]) }}</div>
+    <div class="stat-sub">Weekly: {{ format_currency_ngn(wtot["expense"]) }}</div>
+  </div>
+  <div class="stat-card balance fu fu-3">
+    <div class="stat-icon">⚖️</div>
+    <div class="stat-label">Net Balance — This Month</div>
+    <div class="stat-value" style="color:var(--blue)">{{ format_currency_ngn(balance_month) }}</div>
+    <div class="stat-sub">Burn: {{ format_currency_ngn(daily_burn) }}/day</div>
+  </div>
+  <div class="stat-card top fu fu-4">
+    <div class="stat-icon">🔥</div>
+    <div class="stat-label">Top Category — This Week</div>
+    <div class="stat-value" style="font-size:1.15rem;color:var(--amber)">
+      {% if top_cat %}{{ top_cat }}{% else %}—{% endif %}
+    </div>
+    <div class="stat-sub">{% if top_cat %}{{ format_currency_ngn(top_amt) }}{% else %}No data yet{% endif %}</div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="grid grid-2 mb-4">
+  <div class="card fu fu-3">
+    <div class="card-body">
+      <div class="card-header-row">
+        <span class="card-title">Spending by Category</span>
+        <span class="pill pill-blue">This Month</span>
+      </div>
+      <canvas id="catChart" height="170"></canvas>
+      <p class="text-muted small mt-2" style="margin-top:.75rem">Add expenses to see your breakdown</p>
+    </div>
+  </div>
+  <div class="card fu fu-4">
+    <div class="card-body">
+      <div class="card-header-row">
+        <span class="card-title">Expense Trend</span>
+        <span class="pill pill-amber">Last 30 Days</span>
+      </div>
+      <canvas id="trendChart" height="170"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Analytics + Budgets -->
+<div class="grid grid-2 mb-4">
+  <!-- Quick Analytics -->
+  <div class="card fu fu-3">
+    <div class="card-body">
+      <div class="card-header-row">
+        <span class="card-title">Quick Analytics</span>
+        <span class="pill pill-green">Live</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.85rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;background:var(--surface2);border-radius:var(--radius-sm);">
+          <span class="text-muted small">Weekly Income</span>
+          <span class="amt-income">{{ format_currency_ngn(wtot["income"]) }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;background:var(--surface2);border-radius:var(--radius-sm);">
+          <span class="text-muted small">Weekly Expenses</span>
+          <span class="amt-expense">{{ format_currency_ngn(wtot["expense"]) }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;background:var(--surface2);border-radius:var(--radius-sm);">
+          <span class="text-muted small">Daily Burn Rate (MTD)</span>
+          <span class="amt-neutral">{{ format_currency_ngn(daily_burn) }}/day</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;background:rgba(255,179,0,.08);border-radius:var(--radius-sm);border:1px solid rgba(255,179,0,.15);">
+          <span class="small" style="color:var(--amber)">Projected Month-end</span>
+          <span style="color:var(--amber);font-weight:700">{{ format_currency_ngn(projected) }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Budgets -->
+  <div class="card fu fu-4">
+    <div class="card-body">
+      <div class="card-header-row">
+        <span class="card-title">Budgets</span>
+        <div style="display:flex;align-items:center;gap:.5rem">
+          <span class="pill pill-amber">{{ month_key }}</span>
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('budgets', month=month_key) }}">Manage</a>
+        </div>
+      </div>
+      {% if budget_variance %}
+        <div style="display:flex;flex-direction:column;gap:.75rem">
+          {% for r in budget_variance %}
+          {% set pct = (r.spent / r.limit * 100) if r.limit else 0 %}
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.3rem">
+              <span style="font-size:.875rem;font-weight:500">{{ r.category }}</span>
+              <span style="font-size:.78rem;color:var(--text-muted)">{{ format_currency_ngn(r.spent) }} / {{ format_currency_ngn(r.limit) }}</span>
+            </div>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar-fill {% if pct > 100 %}over{% elif pct > 75 %}mid{% endif %}" style="width:{{ [pct,100]|min }}%"></div>
+            </div>
+            {% if r.variance < 0 %}
+              <div style="font-size:.72rem;color:var(--red);margin-top:.25rem">Over by {{ format_currency_ngn(-r.variance) }}</div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty" style="padding:2rem 1rem">
+          <div class="empty-icon">📊</div>
+          <div class="empty-title">No budgets set</div>
+          <p>Set monthly limits per category</p>
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('budgets') }}" style="margin-top:.75rem">Set budgets →</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Goals -->
+<div class="card fu fu-5">
+  <div class="card-body">
+    <div class="card-header-row">
+      <span class="card-title">Savings Goals</span>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('goals') }}">View all →</a>
+    </div>
+    {% if goals %}
+    <div class="grid grid-4">
+      {% for g in goals[:4] %}
+      {% set pct = (g.current_amount / g.target_amount * 100) if g.target_amount else 0 %}
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1.1rem;">
+        <div style="font-weight:600;font-size:.9rem;margin-bottom:.35rem;color:var(--text)">{{ g.title }}</div>
+        <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:.6rem">
+          <span class="text-green">{{ format_currency_ngn(g.current_amount) }}</span>
+          <span> / {{ format_currency_ngn(g.target_amount) }}</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" style="width:{{ [pct,100]|min|round }}%"></div>
+        </div>
+        <div style="font-size:.72rem;color:var(--text-muted);margin-top:.35rem">{{ pct|round(1) }}% complete</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty" style="padding:1.5rem 1rem">
+      <div class="empty-icon">🎯</div>
+      <div class="empty-title">No goals yet</div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('goals') }}" style="margin-top:.75rem">Create a goal →</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = "#7d8590";
+
+async function loadCharts() {
+  const [catData, trendData] = await Promise.all([
+    fetch("{{ url_for('category_breakdown') }}").then(r => r.json()),
+    fetch("{{ url_for('expense_trend') }}").then(r => r.json())
+  ]);
+
+  const palette = ['#00e676','#ff5252','#40c4ff','#ffb300','#e040fb','#69f0ae','#ff6e40','#40c4ff'];
+
+  new Chart(document.getElementById("catChart"), {
+    type: "doughnut",
+    data: {
+      labels: catData.labels,
+      datasets: [{
+        data: catData.values,
+        backgroundColor: palette,
+        borderColor: '#161b22',
+        borderWidth: 3,
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '65%',
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: { boxWidth: 10, padding: 12, font: { size: 11 } }
+        },
+        tooltip: {
+          backgroundColor: '#1e2530',
+          borderColor: 'rgba(255,255,255,.1)',
+          borderWidth: 1,
+          titleColor: '#e6edf3',
+          bodyColor: '#7d8590',
+          padding: 10,
+          cornerRadius: 8,
+        }
+      }
+    }
+  });
+
+  new Chart(document.getElementById("trendChart"), {
+    type: "line",
+    data: {
+      labels: trendData.labels,
+      datasets: [{
+        data: trendData.values,
+        tension: 0.4,
+        borderColor: '#ff5252',
+        backgroundColor: 'rgba(255,82,82,0.08)',
+        pointBackgroundColor: '#ff5252',
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        fill: true,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1e2530',
+          borderColor: 'rgba(255,255,255,.1)',
+          borderWidth: 1,
+          titleColor: '#e6edf3',
+          bodyColor: '#7d8590',
+          padding: 10,
+          cornerRadius: 8,
+        }
+      },
+      scales: {
+        x: {
+          ticks: { maxTicksLimit: 7, font: { size: 10 } },
+          grid: { color: 'rgba(255,255,255,.04)' }
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: 'rgba(255,255,255,.04)' },
+          ticks: { font: { size: 10 } }
+        }
+      }
+    }
+  });
+}
+loadCharts();
+</script>
+{% endblock %}

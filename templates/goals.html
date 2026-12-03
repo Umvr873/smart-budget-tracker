@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header fu">
+  <div>
+    <h1 class="page-title">Savings Goals</h1>
+    <p class="page-sub">Set targets and track your progress</p>
+  </div>
+</div>
+
+<!-- Add Form -->
+<div class="form-section fu fu-1">
+  <div style="font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:1rem">
+    + New Goal
+  </div>
+  <form method="post">
+    <div class="form-grid form-grid-3" style="align-items:end">
+      <div class="field">
+        <label>Goal Title</label>
+        <input name="title" required placeholder="e.g., Emergency Fund">
+      </div>
+      <div class="field">
+        <label>Target Amount (₦)</label>
+        <input name="target_amount" type="number" step="0.01" required placeholder="0.00">
+      </div>
+      <div class="field">
+        <label>Deadline (optional)</label>
+        <input name="deadline" type="date">
+      </div>
+    </div>
+    <div style="margin-top:1rem">
+      <button class="btn btn-green" type="submit">Create Goal</button>
+    </div>
+  </form>
+</div>
+
+<!-- Goals Grid -->
+{% if rows %}
+<div class="grid grid-2 fu fu-2">
+  {% for g in rows %}
+  {% set pct = (g.current_amount / g.target_amount * 100) if g.target_amount else 0 %}
+  <div class="card" style="{% if pct >= 100 %}border-color:rgba(0,230,118,.3){% endif %}">
+    <div class="card-body">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem">
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:.2rem">{{ g.title }}</div>
+          {% if g.deadline %}<div style="font-size:.78rem;color:var(--text-muted)">Deadline: {{ g.deadline }}</div>{% endif %}
+        </div>
+        {% if pct >= 100 %}
+          <span class="pill pill-green">✓ Complete</span>
+        {% elif pct >= 75 %}
+          <span class="pill pill-blue">Almost there</span>
+        {% else %}
+          <span class="pill pill-amber">In progress</span>
+        {% endif %}
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.5rem">
+        <span class="text-green" style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700">{{ format_currency_ngn(g.current_amount) }}</span>
+        <span class="text-muted small">of {{ format_currency_ngn(g.target_amount) }}</span>
+      </div>
+
+      <div class="progress-bar-wrap" style="height:8px">
+        <div class="progress-bar-fill" style="width:{{ [pct,100]|min|round }}%"></div>
+      </div>
+      <div style="font-size:.75rem;color:var(--text-muted);margin-top:.35rem">{{ pct|round(1) }}% saved</div>
+
+      <div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem;display:flex;align-items:center;gap:.6rem">
+        <form method="post" action="{{ url_for('add_goal_amount', gid=g.id) }}" style="display:flex;gap:.5rem;flex:1">
+          <div class="field" style="flex:1;margin:0">
+            <input name="add_amount" type="number" step="0.01" placeholder="Add ₦ amount" style="font-size:.82rem;padding:7px 12px">
+          </div>
+          <button class="btn btn-green btn-sm" type="submit">Add</button>
+        </form>
+        <form method="post" action="{{ url_for('delete_goal', gid=g.id) }}" onsubmit="return confirm('Delete this goal?')">
+          <button class="btn btn-danger-ghost btn-sm" type="submit">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card fu fu-2">
+  <div class="empty" style="padding:4rem 1rem">
+    <div class="empty-icon">🎯</div>
+    <div class="empty-title">No savings goals yet</div>
+    <p>Create your first goal using the form above</p>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

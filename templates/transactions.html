@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header fu">
+  <div>
+    <h1 class="page-title">{{ "Income" if ttype=="income" else "Expenses" }}</h1>
+    <p class="page-sub">{{ "Track your earnings" if ttype=="income" else "Track your spending" }}</p>
+  </div>
+  <div class="btn-group">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('export_csv', type=ttype) }}">⬇ Export CSV</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('transactions', type=('income' if ttype=='expense' else 'expense')) }}">
+      Switch to {{ "Expenses" if ttype=="income" else "Income" }} →
+    </a>
+  </div>
+</div>
+
+<!-- Add Form -->
+<div class="form-section fu fu-1">
+  <div style="font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:1rem">
+    + Add {{ "Income" if ttype=="income" else "Expense" }}
+  </div>
+  <form method="post" action="{{ url_for('add_transaction') }}">
+    <input type="hidden" name="ttype" value="{{ ttype }}">
+    <div class="form-grid form-grid-4" style="align-items:end">
+      <div class="field">
+        <label>Amount (₦)</label>
+        <input name="amount" type="number" step="0.01" required placeholder="0.00">
+      </div>
+      <div class="field">
+        <label>Date</label>
+        <input name="trans_date" type="date">
+      </div>
+      <div class="field">
+        <label>Category</label>
+        <select name="category_id" required>
+          <option value="">Select category…</option>
+          {% for c in categories %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>Note (optional)</label>
+        <input name="note" type="text" placeholder="e.g., groceries, salary…">
+      </div>
+    </div>
+    <div style="margin-top:1rem">
+      <button class="btn btn-green" type="submit">Add {{ "Income" if ttype=="income" else "Expense" }}</button>
+    </div>
+  </form>
+</div>
+
+<!-- Table -->
+<div class="card fu fu-2">
+  <div class="card-body" style="padding:0">
+    {% if rows %}
+    <div class="tbl-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Amount</th>
+            <th>Note</th>
+            <th style="text-align:right;padding-right:1.25rem">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in rows %}
+          <tr>
+            <td style="color:var(--text-muted);font-size:.82rem">{{ t.trans_date }}</td>
+            <td>
+              <span class="pill {% if ttype=='income' %}pill-green{% else %}pill-red{% endif %}">{{ t.category.name }}</span>
+            </td>
+            <td class="{% if ttype=='income' %}amt-income{% else %}amt-expense{% endif %}">
+              {% if ttype=='expense' %}−{% endif %}{{ format_currency_ngn(t.amount) }}
+            </td>
+            <td style="color:var(--text-muted);font-size:.85rem">{{ t.note or "—" }}</td>
+            <td style="text-align:right;padding-right:1.25rem">
+              <form method="post" action="{{ url_for('delete_transaction', tid=t.id) }}" onsubmit="return confirm('Delete this transaction?')">
+                <button class="btn btn-danger-ghost btn-sm" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <div class="empty-icon">{{ "💵" if ttype=="income" else "💸" }}</div>
+      <div class="empty-title">No {{ ttype }} records yet</div>
+      <p>Add your first {{ ttype }} entry above</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

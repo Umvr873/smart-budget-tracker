@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header fu">
+  <div>
+    <h1 class="page-title">Budgets</h1>
+    <p class="page-sub">Set monthly spending limits per category</p>
+  </div>
+  <span class="pill pill-amber" style="font-size:.85rem;padding:6px 16px">{{ mk }}</span>
+</div>
+
+<!-- Add Form -->
+<div class="form-section fu fu-1">
+  <div style="font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:1rem">
+    + Set Budget
+  </div>
+  <form method="post">
+    <div class="form-grid form-grid-3" style="align-items:end">
+      <div class="field">
+        <label>Month (YYYY-MM)</label>
+        <input name="month" value="{{ mk }}" required placeholder="2025-01">
+      </div>
+      <div class="field">
+        <label>Expense Category</label>
+        <select name="category_id" required>
+          <option value="">Select category…</option>
+          {% for c in expense_cats %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>Limit Amount (₦)</label>
+        <input name="amount_limit" type="number" step="0.01" required placeholder="0.00">
+      </div>
+    </div>
+    <div style="margin-top:1rem">
+      <button class="btn btn-green" type="submit">Save Budget</button>
+    </div>
+  </form>
+</div>
+
+<!-- Budget List -->
+<div class="card fu fu-2">
+  <div class="card-body" style="padding:0">
+    {% if rows %}
+    <div class="tbl-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Monthly Limit</th>
+            <th style="text-align:right;padding-right:1.25rem">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b, c in rows %}
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:.5rem">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0"></div>
+                <span style="font-weight:500">{{ c.name }}</span>
+              </div>
+            </td>
+            <td class="amt-neutral">{{ format_currency_ngn(b.amount_limit) }}</td>
+            <td style="text-align:right;padding-right:1.25rem">
+              <form method="post" action="{{ url_for('delete_budget', bid=b.id) }}" onsubmit="return confirm('Delete this budget?')">
+                <button class="btn btn-danger-ghost btn-sm" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <div class="empty-icon">📊</div>
+      <div class="empty-title">No budgets for {{ mk }}</div>
+      <p>Use the form above to set your first budget limit</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
