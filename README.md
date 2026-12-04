@@ -45,4 +45,4 @@ smart-budget-tracker/
 
 ---
 
-**Author:** Umar Sani Mohammed · [LinkedIn](www.linkedin.com/in/umar-sani-mohammed) · [GitHub](https://github.com/Umvr873)
+**Author:** Umar Sani Mohammed · [LinkedIn](https://www.linkedin.com/in/umar-sani-mohammed) · [GitHub](https://github.com/Umvr873)
